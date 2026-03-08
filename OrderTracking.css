@@ -1,0 +1,48 @@
+import { useState, useEffect } from 'react';
+import { adminAPI } from '../../api';
+import AdminSidebar from './AdminSidebar';
+
+export default function UserManagement() {
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+
+  useEffect(() => { adminAPI.users().then(r => setUsers(r.data)).finally(() => setLoading(false)); }, []);
+
+  const filtered = users.filter(u => u.name.toLowerCase().includes(search.toLowerCase()) || u.email.toLowerCase().includes(search.toLowerCase()));
+
+  return (
+    <div className="admin-layout">
+      <AdminSidebar />
+      <main className="admin-content">
+        <h1 style={{fontFamily:'Playfair Display,serif',color:'var(--brown)',marginBottom:24}}>Users</h1>
+        <input
+          placeholder="Search by name or email..."
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          style={{padding:'10px 16px',border:'1.5px solid var(--border)',borderRadius:10,width:320,marginBottom:20,fontFamily:'DM Sans,sans-serif',outline:'none'}}
+        />
+        {loading ? <div className="loading-screen" style={{height:'40vh'}}><div className="spinner" /></div> : (
+          <div className="table-wrapper">
+            <table>
+              <thead><tr><th>Name</th><th>Email</th><th>Phone</th><th>Role</th><th>Points</th><th>Orders</th><th>Joined</th></tr></thead>
+              <tbody>
+                {filtered.map(u => (
+                  <tr key={u.id}>
+                    <td style={{fontFamily:'Lora,serif'}}>{u.name}</td>
+                    <td style={{fontSize:'0.85rem'}}>{u.email}</td>
+                    <td style={{fontSize:'0.85rem',color:'var(--text-light)'}}>{u.phone || '—'}</td>
+                    <td><span className={`badge ${u.role === 'admin' ? 'badge-gold' : 'badge-caramel'}`}>{u.role}</span></td>
+                    <td style={{fontWeight:600,color:'var(--caramel)'}}>{u.loyalty_points}</td>
+                    <td>{u.order_count}</td>
+                    <td style={{fontSize:'0.82rem',color:'var(--text-light)'}}>{new Date(u.created_at).toLocaleDateString()}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}

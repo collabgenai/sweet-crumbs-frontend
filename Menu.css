@@ -1,0 +1,19 @@
+import { Link, useLocation } from 'react-router-dom';
+import { LayoutDashboard, UtensilsCrossed, Package, Users } from 'lucide-react';
+
+export default function AdminSidebar() {
+  const loc = useLocation();
+  const isActive = (path) => loc.pathname === path ? 'active' : '';
+  return (
+    <aside className="admin-sidebar">
+      <div style={{fontFamily:'Playfair Display,serif',color:'white',fontSize:'1rem',marginBottom:28,paddingLeft:4}}>
+        🥐 Admin Panel
+      </div>
+      <Link to="/admin" className={isActive('/admin')}><LayoutDashboard size={16} /> Dashboard</Link>
+      <Link to="/admin/orders" className={isActive('/admin/orders')}><Package size={16} /> Orders</Link>
+      <Link to="/admin/menu" className={isActive('/admin/menu')}><UtensilsCrossed size={16} /> Menu</Link>
+      <Link to="/admin/users" className={isActive('/admin/users')}><Users size={16} /> Users</Link>
+      <Link to="/" style={{marginTop:'auto',position:'absolute',bottom:24,left:16,right:16}}>← Back to Site</Link>
+    </aside>
+  );
+}

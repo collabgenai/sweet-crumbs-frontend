@@ -1,0 +1,99 @@
+import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { Clock, Search, ShoppingBag } from 'lucide-react';
+import { menuAPI } from '../api';
+import { useCart } from '../context/CartContext';
+import toast from 'react-hot-toast';
+import './Menu.css';
+
+const FOOD_EMOJIS = { 'Cakes': '🎂', 'Breads': '🍞', 'Pastries': '🥐', 'Cookies': '🍪', 'Muffins': '🧁', 'Seasonal': '🍂' };
+
+export default function Menu() {
+  const [items, setItems] = useState([]);
+  const [categories, setCategories] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeCategory = searchParams.get('category') || 'All';
+  const { addItem } = useCart();
+
+  useEffect(() => {
+    menuAPI.categories().then(r => setCategories(r.data));
+  }, []);
+
+  useEffect(() => {
+    setLoading(true);
+    const params = {};
+    if (activeCategory !== 'All') params.category = activeCategory;
+    if (search) params.search = search;
+    menuAPI.items(params)
+      .then(r => setItems(r.data))
+      .finally(() => setLoading(false));
+  }, [activeCategory, search]);
+
+  const handleAdd = (item) => {
+    addItem(item);
+    toast.success(`${item.name} added! 🛒`, { duration: 1800 });
+  };
+
+  return (
+    <div className="menu-page page">
+      <div className="menu-hero">
+        <h1>Our Menu</h1>
+        <p>Everything baked fresh, every single day</p>
+        <div className="search-bar">
+          <Search size={18} />
+          <input placeholder="Search pastries, cakes, breads..." value={search} onChange={e => setSearch(e.target.value)} />
+        </div>
+      </div>
+
+      <div className="menu-body container">
+        <div className="category-tabs">
+          <button className={activeCategory === 'All' ? 'active' : ''} onClick={() => setSearchParams({})}>All</button>
+          {categories.map(c => (
+            <button key={c.id} className={activeCategory === c.name ? 'active' : ''} onClick={() => setSearchParams({ category: c.name })}>
+              {FOOD_EMOJIS[c.name]} {c.name}
+            </button>
+          ))}
+        </div>
+
+        {loading ? (
+          <div className="loading-screen" style={{height:'40vh'}}><div className="spinner" /></div>
+        ) : (
+          <div className="menu-grid">
+            {items.length === 0 && <div className="empty-state">No items found 🥺</div>}
+            {items.map(item => (
+              <div key={item.id} className="menu-card card">
+                <div className="menu-item-img">
+                  <span>{FOOD_EMOJIS[item.category_name] || '🍰'}</span>
+                  {item.is_featured && <span className="featured-badge">⭐ Featured</span>}
+                </div>
+                <div className="menu-item-body">
+                  <div className="menu-item-top">
+                    <span className="cat-tag">{item.category_name}</span>
+                    {item.calories && <span className="cal-tag">{item.calories} cal</span>}
+                  </div>
+                  <h3>{item.name}</h3>
+                  <p>{item.description}</p>
+                  <div className="menu-item-meta">
+                    <span className="stars">{'★'.repeat(Math.round(item.avg_rating || 5))}</span>
+                    <span style={{fontSize:'0.75rem',color:'var(--text-light)'}}>({item.review_count || 0})</span>
+                    <span className="dot">·</span>
+                    <Clock size={12} style={{color:'var(--text-light)'}} />
+                    <span style={{fontSize:'0.75rem',color:'var(--text-light)'}}>{item.prep_time_minutes}m</span>
+                  </div>
+                  <div className="menu-item-footer">
+                    <span className="price">${parseFloat(item.price).toFixed(2)}</span>
+                    <button className="btn btn-primary btn-sm" onClick={() => handleAdd(item)}>
+                      <ShoppingBag size={14} /> Add
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

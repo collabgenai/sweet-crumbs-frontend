@@ -1,0 +1,63 @@
+import axios from 'axios';
+
+const API = axios.create({ baseURL: process.env.REACT_APP_API_URL || '/api' });
+
+API.interceptors.request.use(config => {
+  const token = localStorage.getItem('token');
+  if (token) config.headers.Authorization = `Bearer ${token}`;
+  return config;
+});
+
+API.interceptors.response.use(
+  res => res,
+  err => {
+    if (err.response?.status === 401) {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.location.href = '/login';
+    }
+    return Promise.reject(err);
+  }
+);
+
+export const authAPI = {
+  register: (data) => API.post('/auth/register', data),
+  login: (data) => API.post('/auth/login', data),
+  me: () => API.get('/auth/me'),
+  update: (data) => API.put('/auth/me', data),
+};
+
+export const menuAPI = {
+  categories: () => API.get('/menu/categories'),
+  items: (params) => API.get('/menu/items', { params }),
+  item: (id) => API.get(`/menu/items/${id}`),
+  addReview: (id, data) => API.post(`/menu/items/${id}/reviews`, data),
+  // Admin
+  create: (data) => API.post('/menu/items', data),
+  update: (id, data) => API.put(`/menu/items/${id}`, data),
+  remove: (id) => API.delete(`/menu/items/${id}`),
+};
+
+export const orderAPI = {
+  place: (data) => API.post('/orders', data),
+  mine: () => API.get('/orders/my'),
+  get: (id) => API.get(`/orders/${id}`),
+  // Admin
+  all: (params) => API.get('/orders', { params }),
+  updateStatus: (id, status) => API.patch(`/orders/${id}/status`, { status }),
+};
+
+export const loyaltyAPI = {
+  my: () => API.get('/loyalty/my'),
+};
+
+export const adminAPI = {
+  stats: () => API.get('/admin/stats'),
+  users: () => API.get('/admin/users'),
+};
+
+export const aiAPI = {
+  chat: (messages) => API.post('/ai/chat', { messages }),
+};
+
+export default API;

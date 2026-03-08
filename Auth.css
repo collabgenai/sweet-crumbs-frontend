@@ -1,0 +1,57 @@
+import { useState, useEffect } from 'react';
+import { adminAPI } from '../../api';
+import AdminSidebar from './AdminSidebar';
+
+export default function Dashboard() {
+  const [stats, setStats] = useState(null);
+
+  useEffect(() => { adminAPI.stats().then(r => setStats(r.data)); }, []);
+
+  if (!stats) return <div className="loading-screen"><div className="spinner" /></div>;
+
+  const statCards = [
+    { label: 'Total Revenue', value: `$${parseFloat(stats.revenue.total).toFixed(2)}`, sub: `$${parseFloat(stats.revenue.monthly).toFixed(2)} this month`, emoji: '💰' },
+    { label: 'Total Orders', value: stats.orders.total, sub: `${stats.orders.monthly} this month`, emoji: '📦' },
+    { label: 'Customers', value: stats.customers, sub: 'Registered users', emoji: '👥' },
+    { label: 'Active Orders', value: parseInt(stats.orders.pending) + parseInt(stats.orders.preparing) + parseInt(stats.orders.delivering), sub: `${stats.orders.pending} pending`, emoji: '⏳' },
+  ];
+
+  return (
+    <div className="admin-layout">
+      <AdminSidebar />
+      <main className="admin-content">
+        <h1 style={{fontFamily:'Playfair Display,serif',color:'var(--brown)',marginBottom:8}}>Dashboard</h1>
+        <p style={{color:'var(--text-light)',marginBottom:32}}>Welcome back, here's what's happening today.</p>
+
+        <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:20,marginBottom:40}}>
+          {statCards.map((s,i) => (
+            <div key={i} className="card" style={{padding:24}}>
+              <div style={{fontSize:'2rem',marginBottom:8}}>{s.emoji}</div>
+              <div style={{fontFamily:'Playfair Display,serif',fontSize:'1.8rem',color:'var(--brown)',fontWeight:700}}>{s.value}</div>
+              <div style={{fontFamily:'Lora,serif',fontSize:'0.85rem',color:'var(--text-mid)',marginBottom:4}}>{s.label}</div>
+              <div style={{fontSize:'0.78rem',color:'var(--text-light)'}}>{s.sub}</div>
+            </div>
+          ))}
+        </div>
+
+        <div className="card" style={{padding:24}}>
+          <h3 style={{fontFamily:'Playfair Display,serif',color:'var(--brown)',marginBottom:20}}>🏆 Top Selling Items</h3>
+          <div className="table-wrapper">
+            <table>
+              <thead><tr><th>Item</th><th>Units Sold</th><th>Revenue</th></tr></thead>
+              <tbody>
+                {stats.top_items.map((item, i) => (
+                  <tr key={i}>
+                    <td style={{fontFamily:'Lora,serif'}}>{item.name}</td>
+                    <td>{item.total_sold}</td>
+                    <td style={{color:'var(--caramel-dark)',fontWeight:600}}>${parseFloat(item.revenue).toFixed(2)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
